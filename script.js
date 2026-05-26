@@ -577,73 +577,162 @@ document.getElementById(
 
 // ================= PDF RECEIPT =================
 
-async function downloadReceipt(id){
+async function downloadReceipt(id) {
 
-let student =
-students.find(student =>
-student.id === id
-);
+  let student = students.find(
+    student => student.id === id
+  );
 
-const { jsPDF } = window.jspdf;
+  if (!student) {
+    alert("Student not found.");
+    return;
+  }
 
-const doc = new jsPDF();
+  console.log('downloadReceipt: building PDF for', student.name);
 
-doc.setFontSize(20);
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("PDF library not loaded. Reload the page and try again.");
+    return;
+  }
 
-doc.text(
-"Student Fee Receipt",
-60,
-20
-);
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
 
+  const logo = new Image();
+  logo.src = "images/logo.png";
+
+  function build(includeLogo) {
+
+    /* optional page background */
+    doc.setFillColor(255,255,255);
+    doc.rect(0,0,210,297,"F");
+
+    /* header area background */
+    doc.setFillColor(16,42,87);
+    doc.roundedRect(12,12,186,34,4,4,"F");
+
+    /* logo (left) */
+    if (includeLogo && logo.complete && logo.naturalWidth !== 0) {
+      try { doc.addImage(logo, "PNG", 18, 16, 22, 22); } catch(e) {}
+    }
+
+    /* school name (center) */
+    doc.setFont("helvetica","bold");
+    doc.setFontSize(14);
+    doc.setTextColor(255,255,255);
+    doc.text("MANGALDARI VIDYASAGAR SISHU NIKETAN", 105, 26, { align: "center" });
+
+    /* address (center) */
+    doc.setFont("helvetica","normal");
+    doc.setFontSize(9);
+    doc.setTextColor(220,230,245);
+    doc.text("Mangaldari, Ratulia, Panskura, Purba Medinipur, West Bengal - 721139", 105, 34, { align: "center" });
+
+    /* divider */
+    doc.setDrawColor(90,120,180);
+    doc.setLineWidth(0.6);
+    doc.line(15, 50, 195, 50);
+
+    /* title */
+    doc.setFont("helvetica","bold");
+    doc.setFontSize(16);
+    doc.setTextColor(0,51,102);
+    doc.text("FEE PAYMENT RECEIPT", 105, 60, { align: "center" });
+
+    /* date & receipt */
+    doc.setFontSize(11);
+    doc.text("Date: " + new Date().toLocaleDateString(), 20, 95);
+    
+
+    /* details box */
+    /* details box background */
+doc.setFillColor(248, 250, 255);
+doc.roundedRect(20, 102, 170, 100, 4, 4, "F");
+
+/* border */
+doc.setDrawColor(180, 190, 210);
+doc.setLineWidth(0.6);
+doc.roundedRect(20, 102, 170, 100, 4, 4);
+/* section heading */
+doc.setFont("helvetica", "bold");
+doc.setFontSize(13);
+doc.setTextColor(0, 51, 102);
+doc.text("Student Fee Details", 28, 114);
+
+/* divider */
+doc.setDrawColor(210);
+doc.line(28, 118, 182, 118);
+
+/* details text */
+doc.setFillColor(248, 250, 255);
+doc.roundedRect(20, 102, 170, 100, 4, 4, "F");
+
+doc.setDrawColor(180, 190, 210);
+doc.roundedRect(20, 102, 170, 100, 4, 4);
+/* heading */
+doc.setFont("helvetica", "bold");
+doc.setFontSize(13);
+doc.setTextColor(0, 51, 102);
+doc.text("Student Fee Details", 28, 114);
+/* divider */
+doc.line(28, 118, 182, 118);
+
+/* labels + values */
 doc.setFontSize(12);
+doc.setTextColor(0, 0, 0);
 
+doc.setFont("helvetica", "bold");
+doc.text("Student Name :", 28, 132);
+doc.text("Class :", 28, 146);
+doc.text("Month :", 28, 160);
+doc.text("Total Fees :", 28, 174);
+doc.text("Paid Fees :", 28, 188);
+doc.text("Due Fees :", 28, 198);
+
+doc.setFont("helvetica", "normal");
+
+doc.text(String(student.name || ""), 75, 132);
+doc.text(String(student.className || ""), 75, 146);
+doc.text(String(student.month || ""), 75, 160);
+doc.text("Rs. " + String(student.totalFees || 0), 75, 174);
+//paid fees
+doc.setFont("helvetica", "bold");
+doc.setTextColor(0,128,0);
+doc.text("Paid Fees :", 28, 188);
+
+doc.setFont("helvetica", "normal");
+doc.text("Rs. " + student.paidFees, 75, 188);
+//due fees
+doc.setFont("helvetica", "bold");
+doc.setTextColor(220,53,69);
+doc.text("Due Fees :", 28, 198);
+doc.setFont("helvetica", "normal");
 doc.text(
-"Name: " + student.name,
-20,
-50
+  "Rs. " + (student.totalFees - student.paidFees),
+  75,
+  198
 );
 
-doc.text(
-"Class: " + student.className,
-20,
-65
-);
+    /* signature */
+    doc.line(140,230,185,230);
+    doc.setFontSize(11);
+    doc.text("Authorized Signature", 145, 238);
 
-doc.text(
-"Month: " + student.month,
-20,
-80
-);
+    /* footer */
+    
 
-doc.text(
-"Total Fees: Rs. " +
-student.totalFees,
-20,
-95
-);
+    doc.save(student.name + "_receipt.pdf");
+  }
 
-doc.text(
-"Paid Fees: Rs. " +
-student.paidFees,
-20,
-110
-);
-
-doc.text(
-"Due Fees: Rs. " +
-(student.totalFees -
-student.paidFees),
-20,
-125
-);
-
-doc.save(
-student.name + "_receipt.pdf"
-);
+  logo.onload = function(){ build(true); };
+  logo.onerror = function(){ build(false); };
+  if (logo.complete) {
+    if (logo.naturalWidth !== 0) build(true);
+    else build(false);
+  }
 
 }
-
+  
 
 // ================= EXCEL =================
 
